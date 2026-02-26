@@ -1,525 +1,116 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ajedrez vs IA</title>
-    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px;
-            color: #eaeaea;
-        }
-        
-        h1 {
-            font-size: 2.5rem;
-            margin-bottom: 10px;
-        }
-        
-        .game-container {
-            display: flex;
-            gap: 40px;
-            align-items: flex-start;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-        
-        #board {
-            width: 450px;
-            height: 450px;
-        }
-        
-        .controls {
-            background: rgba(255,255,255,0.05);
-            padding: 25px;
-            border-radius: 15px;
-            min-width: 280px;
-        }
-        
-        .control-group {
-            margin-bottom: 20px;
-        }
-        
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-            color: #ccc;
-        }
-        
-        select, button {
-            width: 100%;
-            padding: 12px;
-            border-radius: 8px;
-            border: none;
-            font-size: 1rem;
-            cursor: pointer;
-            margin-bottom: 10px;
-        }
-        
-        select {
-            background: rgba(255,255,255,0.1);
-            color: #fff;
-        }
-        
-        button {
-            font-weight: 600;
-            text-transform: uppercase;
-            background: linear-gradient(45deg, #e94560, #f5b461);
-            color: white;
-        }
-        
-        .btn-secondary {
-            background: rgba(255,255,255,0.1);
-            color: #fff;
-        }
-        
-        .btn-secondary:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-        
-        .status {
-            margin-top: 15px;
-            padding: 15px;
-            border-radius: 8px;
-            text-align: center;
-            font-weight: 600;
-        }
-        
-        .info-panel {
-            margin-top: 20px;
-        }
-        
-        .thinking {
-            display: none;
-            color: #f5b461;
-            font-style: italic;
-        }
-        
-        .analysis-panel {
-            display: none;
-            margin-top: 20px;
-            padding: 15px;
-            background: rgba(255,255,255,0.05);
-            border-radius: 8px;
-        }
-    </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ajedrez vs IA — Dificultad 1-5</title>
+
+  <!-- Intentar cargar CSS local (node_modules). Si no existe, el script de fallback cargará el CDN -->
+  <link id="cb-local-css" rel="stylesheet" href="node_modules/chessboardjs/dist/chessboard-1.0.0.min.css" />
+  <style>
+    /* Pequeño fallback visual si no carga el CSS externo */
+    #board { width: 480px; max-width: 90vw; margin: 8px 0; }
+  </style>
 </head>
 <body>
+  <header>
     <h1>Ajedrez vs IA</h1>
-    
-    <div class="game-container">
-        <div id="board"></div>
-        
-        <div class="controls">
-            <div class="control-group">
-                <label for="level">Nivel de IA (1-5)</label>
-                <select id="level">
-                    <option value="1">Nivel 1 - Principiante</option>
-                    <option value="2">Nivel 2 - Facil</option>
-                    <option value="3">Nivel 3 - Medio</option>
-                    <option value="4" selected>Nivel 4 - Dificil</option>
-                    <option value="5">Nivel 5 - Experto</option>
-                </select>
-            </div>
-            
-            <button id="newGameBtn">Nueva Partida</button>
-            <button id="analyzeBtn" class="btn-secondary" disabled>Analizar Partida</button>
-            
-            <div id="status"></div>
-            <div id="thinking">La IA esta pensando...</div>
-            
-            <div class="info-panel">
-                <p>Juegas con: Blancas</p>
-                <p id="moveCount">Movimientos: 0</p>
-            </div>
-            
-            <div class="analysis-panel" id="analysisPanel">
-                <h3>Analisis</h3>
-                <div id="moveList"></div>
-            </div>
+  </header>
+
+  <main>
+    <section id="menu">
+      <label for="difficulty">Selecciona dificultad IA (1–5):</label>
+      <input id="difficulty" type="range" min="1" max="5" value="2" />
+      <span id="diffValue">2</span>
+      <div style="margin-top:10px">
+        <button id="startBtn">Iniciar partida</button>
+        <button id="resetBtn">Reiniciar</button>
+      </div>
+    </section>
+
+    <section id="game">
+      <div id="board"></div>
+      <div id="controls">
+        <button id="undoBtn">Deshacer</button>
+        <button id="analyzeBtn" disabled>Analizar partida</button>
+        <div id="status"></div>
+      </div>
+    </section>
+
+    <div id="analysisModal" class="modal" style="display:none">
+      <div class="modal-content">
+        <span class="close" id="closeModal">&times;</span>
+        <h2>Análisis de la partida</h2>
+        <div id="movesList"></div>
+        <div id="materialTable"></div>
+        <div class="replay-controls">
+          <button id="prevMove">◀ Anterior</button>
+          <button id="nextMove">Siguiente ▶</button>
+          <button id="startReplay">Reproducir</button>
+          <button id="stopReplay">Detener</button>
         </div>
+      </div>
     </div>
-    
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
-    <script>
-        var board = null;
-        var game = new Chess();
-        var isThinking = false;
-        var moveHistory = [];
-        var gameEnded = false;
-        
-        var PIECE_VALUES = {
-            'p': 10, 'n': 30, 'b': 30, 'r': 50, 'q': 90, 'k': 900
-        };
-        
-        var POSITION_BONUS = {
-            pawn: [
-                [0, 0, 0, 0, 0, 0, 0, 0],
-                [50, 50, 50, 50, 50, 50, 50, 50],
-                [10, 10, 20, 30, 30, 20, 10, 10],
-                [5, 5, 10, 25, 25, 10, 5, 5],
-                [0, 0, 0, 20, 20, 0, 0, 0],
-                [5, -5, -10, 0, 0, -10, -5, 5],
-                [5, 10, 10, -20, -20, 10, 10, 5],
-                [0, 0, 0, 0, 0, 0, 0, 0]
-            ],
-            knight: [
-                [-50, -40, -30, -30, -30, -30, -40, -50],
-                [-40, -20, 0, 0, 0, 0, -20, -40],
-                [-30, 0, 10, 15, 15, 10, 0, -30],
-                [-30, 5, 15, 20, 20, 15, 5, -30],
-                [-30, 0, 15, 20, 20, 15, 0, -30],
-                [-30, 5, 10, 15, 15, 10, 5, -30],
-                [-40, -20, 0, 5, 5, 0, -20, -40],
-                [-50, -40, -30, -30, -30, -30, -40, -50]
-            ],
-            bishop: [
-                [-20, -10, -10, -10, -10, -10, -10, -20],
-                [-10, 0, 0, 0, 0, 0, 0, -10],
-                [-10, 0, 5, 10, 10, 5, 0, -10],
-                [-10, 5, 5, 10, 10, 5, 5, -10],
-                [-10, 0, 10, 10, 10, 10, 0, -10],
-                [-10, 10, 10, 10, 10, 10, 10, -10],
-                [-10, 5, 0, 0, 0, 0, 5, -10],
-                [-20, -10, -10, -10, -10, -10, -10, -20]
-            ],
-            rook: [
-                [0, 0, 0, 0, 0, 0, 0, 0],
-                [5, 10, 10, 10, 10, 10, 10, 5],
-                [-5, 0, 0, 0, 0, 0, 0, -5],
-                [-5, 0, 0, 0, 0, 0, 0, -5],
-                [-5, 0, 0, 0, 0, 0, 0, -5],
-                [-5, 0, 0, 0, 0, 0, 0, -5],
-                [-5, 0, 0, 0, 0, 0, 0, -5],
-                [0, 0, 0, 5, 5, 0, 0, 0]
-            ],
-            queen: [
-                [-20, -10, -10, -5, -5, -10, -10, -20],
-                [-10, 0, 0, 0, 0, 0, 0, -10],
-                [-10, 0, 5, 5, 5, 5, 0, -10],
-                [-5, 0, 5, 5, 5, 5, 0, -5],
-                [0, 0, 5, 5, 5, 5, 0, -5],
-                [-10, 5, 5, 5, 5, 5, 0, -10],
-                [-10, 0, 5, 0, 0, 0, 0, -10],
-                [-20, -10, -10, -5, -5, -10, -10, -20]
-            ],
-            king: [
-                [-30, -40, -40, -50, -50, -40, -40, -30],
-                [-30, -40, -40, -50, -50, -40, -40, -30],
-                [-30, -40, -40, -50, -50, -40, -40, -30],
-                [-30, -40, -40, -50, -50, -40, -40, -30],
-                [-20, -30, -30, -40, -40, -30, -30, -20],
-                [-10, -20, -20, -20, -20, -20, -20, -10],
-                [20, 20, 0, 0, 0, 0, 20, 20],
-                [20, 30, 10, 0, 0, 10, 30, 20]
-            ]
-        };
-        
-        function getSquareAlgebraic(square) {
-            if (square < 0 || square > 63) return null;
-            var file = String.fromCharCode(97 + (square % 8));
-            var rank = Math.floor(square / 8) + 1;
-            return file + rank;
-        }
-        
-        function getPieceValue(piece, square) {
-            if (!piece) return 0;
-            
-            var squareAlgebraic = getSquareAlgebraic(square);
-            if (!squareAlgebraic) return 0;
-            
-            var file = squareAlgebraic.charCodeAt(0) - 97;
-            var rank = parseInt(squareAlgebraic[1]);
-            
-            var value = PIECE_VALUES[piece.type];
-            var rankIndex = piece.color === 'w' ? rank - 1 : 8 - rank;
-            var fileIndex = piece.color === 'w' ? file : 7 - file;
-            var bonus = 0;
-            
-            if (POSITION_BONUS[piece.type] && POSITION_BONUS[piece.type][rankIndex]) {
-                bonus = POSITION_BONUS[piece.type][rankIndex][fileIndex] || 0;
-            }
-            
-            return piece.color === 'w' ? value + bonus : -(value + bonus);
-        }
-        
-        function evaluatePosition() {
-            var score = 0;
-            
-            for (var i = 0; i < 64; i++) {
-                var sq = getSquareAlgebraic(i);
-                var piece = game.get(sq);
-                if (piece) {
-                    score += getPieceValue(piece, i);
-                }
-            }
-            
-            if (game.in_check()) {
-                score += game.turn() === 'w' ? -50 : 50;
-            }
-            
-            return score;
-        }
-        
-        function getLegalMoves() {
-            return game.moves({ verbose: true });
-        }
-        
-        function makeRandomMove() {
-            var moves = getLegalMoves();
-            if (moves.length === 0) return null;
-            var randomIndex = Math.floor(Math.random() * moves.length);
-            return moves[randomIndex];
-        }
-        
-        function makeSmartMove(depth) {
-            var moves = getLegalMoves();
-            if (moves.length === 0) return null;
-            
-            var bestMove = null;
-            var bestValue = game.turn() === 'w' ? -Infinity : Infinity;
-            
-            for (var i = 0; i < moves.length; i++) {
-                var move = moves[i];
-                game.move(move);
-                var value = minimax(depth - 1, -Infinity, Infinity, false);
-                
-                if (game.turn() === 'w') {
-                    if (value > bestValue) {
-                        bestValue = value;
-                        bestMove = move;
-                    }
-                } else {
-                    if (value < bestValue) {
-                        bestValue = value;
-                        bestMove = move;
-                    }
-                }
-                
-                game.undo();
-            }
-            
-            return bestMove;
-        }
-        
-        function minimax(depth, alpha, beta, isMaximizing) {
-            if (depth === 0 || game.game_over()) {
-                return evaluatePosition();
-            }
-            
-            var moves = getLegalMoves();
-            
-            if (moves.length === 0) {
-                if (game.in_checkmate()) {
-                    return isMaximizing ? -10000 : 10000;
-                }
-                return 0;
-            }
-            
-            if (isMaximizing) {
-                var maxEval = -Infinity;
-                for (var i = 0; i < moves.length; i++) {
-                    game.move(moves[i]);
-                    var evaluation = minimax(depth - 1, alpha, beta, false);
-                    game.undo();
-                    maxEval = Math.max(maxEval, evaluation);
-                    alpha = Math.max(alpha, evaluation);
-                    if (beta <= alpha) break;
-                }
-                return maxEval;
-            } else {
-                var minEval = Infinity;
-                for (var i = 0; i < moves.length; i++) {
-                    game.move(moves[i]);
-                    var evaluation = minimax(depth - 1, alpha, beta, true);
-                    game.undo();
-                    minEval = Math.min(minEval, evaluation);
-                    beta = Math.min(beta, evaluation);
-                    if (beta <= alpha) break;
-                }
-                return minEval;
-            }
-        }
-        
-        function getAIMove() {
-            var level = parseInt(document.getElementById('level').value);
-            
-            if (level === 1) {
-                return makeRandomMove();
-            } else if (level === 2) {
-                var moves = getLegalMoves();
-                var scoredMoves = [];
-                for (var i = 0; i < moves.length; i++) {
-                    game.move(moves[i]);
-                    var score = evaluatePosition();
-                    game.undo();
-                    scoredMoves.push({ move: moves[i], score: score });
-                }
-                
-                scoredMoves.sort(function(a, b) { return b.score - a.score; });
-                var topMoves = scoredMoves.slice(0, 3);
-                return topMoves[Math.floor(Math.random() * topMoves.length)].move;
-            } else if (level === 3) {
-                return makeSmartMove(1);
-            } else if (level === 4) {
-                return makeSmartMove(2);
-            } else {
-                return makeSmartMove(3);
-            }
-        }
-        
-        function makeMove(move) {
-            var result = game.move(move);
-            if (result) {
-                moveHistory.push({ move: result, fen: game.fen() });
-                board.position(game.fen());
-                updateStatus();
-                updateMoveCount();
-            }
-            return result;
-        }
-        
-        function onDragStart(source, piece, position, orientation) {
-            if (game.game_over() || isThinking || gameEnded) return false;
-            if (piece.search(/^b/) !== -1) return false;
-            return true;
-        }
-        
-        function onDrop(source, target) {
-            var move = game.move({
-                from: source,
-                to: target,
-                promotion: 'q'
-            });
-            
-            if (move === null) return 'snapback';
-            
-            moveHistory.push({ move: move, fen: game.fen() });
-            updateStatus();
-            updateMoveCount();
-            
-            if (!game.game_over()) {
-                isThinking = true;
-                document.getElementById('thinking').style.display = 'block';
-                
-                setTimeout(function() {
-                    var aiMove = getAIMove();
-                    if (aiMove) {
-                        makeMove(aiMove);
-                    }
-                    isThinking = false;
-                    document.getElementById('thinking').style.display = 'none';
-                    
-                    if (game.game_over()) {
-                        handleGameOver();
-                    }
-                }, 100);
-            } else {
-                handleGameOver();
-            }
-        }
-        
-        function onSnapEnd() {
-            board.position(game.fen());
-        }
-        
-        function updateStatus() {
-            var status = '';
-            
-            if (game.in_checkmate()) {
-                var winner = game.turn() === 'w' ? 'Negras' : 'Blancas';
-                status = 'Jaque mate! Ganan las ' + winner;
-            } else if (game.in_draw()) {
-                status = 'Empate';
-            } else if (game.in_check()) {
-                status = 'Jaque!';
-            }
-            
-            document.getElementById('status').textContent = status;
-        }
-        
-        function updateMoveCount() {
-            document.getElementById('moveCount').textContent = 'Movimientos: ' + moveHistory.length;
-        }
-        
-        function handleGameOver() {
-            gameEnded = true;
-            document.getElementById('analyzeBtn').disabled = false;
-            updateStatus();
-        }
-        
-        function analyzeGame() {
-            if (moveHistory.length === 0) return;
-            
-            var panel = document.getElementById('analysisPanel');
-            panel.style.display = 'block';
-            
-            var moveListHTML = '';
-            var whiteMoves = 0;
-            var blackMoves = 0;
-            
-            for (var i = 0; i < moveHistory.length; i++) {
-                var moveData = moveHistory[i];
-                var move = moveData.move;
-                var moveNum = Math.floor(i / 2) + 1;
-                
-                if (i % 2 === 0) {
-                    whiteMoves++;
-                    moveListHTML += '<div><strong>' + moveNum + '.</strong> ' + move.san;
-                } else {
-                    blackMoves++;
-                    moveListHTML += ' ' + move.san + '</div>';
-                }
-            }
-            
-            if (moveHistory.length % 2 === 1) {
-                moveListHTML += '</div>';
-            }
-            
-            document.getElementById('moveList').innerHTML = moveListHTML;
-        }
-        
-        function newGame() {
-            game = new Chess();
-            moveHistory = [];
-            gameEnded = false;
-            board.start();
-            document.getElementById('status').textContent = '';
-            isThinking = false;
-            document.getElementById('thinking').style.display = 'none';
-            document.getElementById('analyzeBtn').disabled = true;
-            document.getElementById('analysisPanel').style.display = 'none';
-            updateMoveCount();
-        }
-        
-        document.getElementById('newGameBtn').addEventListener('click', newGame);
-        document.getElementById('analyzeBtn').addEventListener('click', analyzeGame);
-        
-        board = Chessboard('board', {
-            draggable: true,
-            position: 'start',
-            onDragStart: onDragStart,
-            onDrop: onDrop,
-            onSnapEnd: onSnapEnd,
-            pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+  </main>
+
+  <!-- Cargar librerías: preferir locales en node_modules -->
+  <script>
+    // Helper para cargar un script dinámicamente
+    function loadScript(src, onload, onerror) {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = onload;
+      s.onerror = onerror;
+      document.head.appendChild(s);
+    }
+
+    // Primero intentamos cargar desde node_modules (local)
+    const localChess = 'node_modules/chess.js/dist/chess.min.js';
+    const localBoard = 'node_modules/chessboardjs/dist/chessboard-1.0.0.min.js';
+    const cdnChess = 'https://cdnjs.cloudflare.com/ajax/libs/chess.js/1.0.0/chess.min.js';
+    const cdnBoard = 'https://unpkg.com/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js';
+    const cdnCss = 'https://unpkg.com/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css';
+
+    // Intentar cargar CSS CDN si el local no responde (HEAD request)
+    fetch(localChess, { method: 'HEAD' })
+      .then(() => {
+        // local chess existe; cargar local scripts en orden
+        loadScript(localChess, () => {
+          loadScript(localBoard, initIfReady, () => {
+            // si falla cargar chessboard local, intentar CDN
+            loadScript(cdnBoard, initIfReady);
+          });
+        }, () => {
+          // fallo al cargar local chess, intentar CDN
+          loadScript(cdnChess, () => {
+            loadScript(cdnBoard, initIfReady);
+            // cargar CSS CDN si el link local no existe
+            document.getElementById('cb-local-css').href = cdnCss;
+          });
         });
-        
-        updateMoveCount();
-    </script>
+      })
+      .catch(() => {
+        // local no existe: cargar desde CDN
+        document.getElementById('cb-local-css').href = cdnCss;
+        loadScript(cdnChess, () => {
+          loadScript(cdnBoard, initIfReady);
+        });
+      });
+
+    // Inicialización segura: espera a que Chess y Chessboard estén definidos
+    function initIfReady() {
+      if (typeof Chess === 'undefined' || typeof Chessboard === 'undefined') {
+        // si aún no están, reintentar en breve (pequeño timeout)
+        setTimeout(initIfReady, 100);
+        return;
+      }
+      // Cargar main.js (tu lógica del juego). main.js debe estar en la misma carpeta.
+      loadScript('main.js', null, function() {
+        console.error('No se pudo cargar main.js. Comprueba que existe en la carpeta del proyecto.');
+        const status = document.getElementById('status');
+        if (status) status.textContent = 'Error: no se pudo cargar main.js';
+      });
+    }
+  </script>
 </body>
 </html>
