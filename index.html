@@ -26,11 +26,6 @@
         h1 {
             font-size: 2.5rem;
             margin-bottom: 10px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
-            background: linear-gradient(45deg, #e94560, #f5b461);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
         }
         
         .game-container {
@@ -41,26 +36,15 @@
             justify-content: center;
         }
         
-        .board-section {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        
         #board {
             width: 450px;
             height: 450px;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
         }
         
         .controls {
             background: rgba(255,255,255,0.05);
             padding: 25px;
             border-radius: 15px;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.1);
             min-width: 280px;
         }
         
@@ -82,44 +66,29 @@
             border: none;
             font-size: 1rem;
             cursor: pointer;
-            transition: all 0.3s;
+            margin-bottom: 10px;
         }
         
         select {
             background: rgba(255,255,255,0.1);
             color: #fff;
-            border: 1px solid rgba(255,255,255,0.2);
-        }
-        
-        select option {
-            background: #1a1a2e;
         }
         
         button {
             font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-        
-        .btn-primary {
             background: linear-gradient(45deg, #e94560, #f5b461);
             color: white;
-        }
-        
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
         }
         
         .btn-secondary {
             background: rgba(255,255,255,0.1);
             color: #fff;
-            border: 1px solid rgba(255,255,255,0.2);
-            margin-top: 10px;
         }
         
-        .btn-secondary:hover {
-            background: rgba(255,255,255,0.2);
+        .btn-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
         
         .status {
@@ -130,100 +99,57 @@
             font-weight: 600;
         }
         
-        .status-check {
-            background: rgba(233, 69, 96, 0.2);
-            border: 1px solid #e94560;
-            color: #e94560;
-        }
-        
-        .status-mate {
-            background: rgba(245, 180, 97, 0.2);
-            border: 1px solid #f5b461;
-            color: #f5b461;
-        }
-        
-        .status-draw {
-            background: rgba(100, 200, 100, 0.2);
-            border: 1px solid #64c864;
-            color: #64c864;
-        }
-        
         .info-panel {
             margin-top: 20px;
-            padding: 15px;
-            background: rgba(255,255,255,0.05);
-            border-radius: 8px;
-        }
-        
-        .info-panel p {
-            margin: 5px 0;
-            font-size: 0.9rem;
-        }
-        
-        .level-indicator {
-            display: inline-block;
-            padding: 4px 12px;
-            background: linear-gradient(45deg, #e94560, #f5b461);
-            border-radius: 20px;
-            font-size: 0.85rem;
-            font-weight: 600;
         }
         
         .thinking {
             display: none;
             color: #f5b461;
             font-style: italic;
-            animation: pulse 1s infinite;
         }
         
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-        
-        @media (max-width: 800px) {
-            #board {
-                width: 320px;
-                height: 320px;
-            }
-            
-            h1 {
-                font-size: 1.8rem;
-            }
+        .analysis-panel {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
         }
     </style>
 </head>
 <body>
-    <h1>♟️ Ajedrez vs IA ♟️</h1>
+    <h1>Ajedrez vs IA</h1>
     
     <div class="game-container">
-        <div class="board-section">
-            <div id="board"></div>
-        </div>
+        <div id="board"></div>
         
         <div class="controls">
             <div class="control-group">
                 <label for="level">Nivel de IA (1-5)</label>
                 <select id="level">
                     <option value="1">Nivel 1 - Principiante</option>
-                    <option value="2">Nivel 2 - Fácil</option>
+                    <option value="2">Nivel 2 - Facil</option>
                     <option value="3">Nivel 3 - Medio</option>
-                    <option value="4" selected>Nivel 4 - Difícil</option>
+                    <option value="4" selected>Nivel 4 - Dificil</option>
                     <option value="5">Nivel 5 - Experto</option>
                 </select>
             </div>
             
-            <button class="btn-primary" id="newGameBtn">Nueva Partida</button>
-            <button class="btn-secondary" id="undoBtn">Deshacer Movimiento</button>
+            <button id="newGameBtn">Nueva Partida</button>
+            <button id="analyzeBtn" class="btn-secondary" disabled>Analizar Partida</button>
             
             <div id="status"></div>
-            
-            <div class="thinking" id="thinking">🤔 La IA está pensando...</div>
+            <div id="thinking">La IA esta pensando...</div>
             
             <div class="info-panel">
-                <p>Juegas con: <span style="color: #f5b461;">Blancas</span></p>
-                <p>Nivel actual: <span class="level-indicator" id="currentLevel">Nivel 4</span></p>
+                <p>Juegas con: Blancas</p>
                 <p id="moveCount">Movimientos: 0</p>
+            </div>
+            
+            <div class="analysis-panel" id="analysisPanel">
+                <h3>Analisis</h3>
+                <div id="moveList"></div>
             </div>
         </div>
     </div>
@@ -231,115 +157,119 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
     <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
     <script>
-        const boardElement = document.getElementById('board');
-        const levelSelect = document.getElementById('level');
-        const newGameBtn = document.getElementById('newGameBtn');
-        const undoBtn = document.getElementById('undoBtn');
-        const statusDiv = document.getElementById('status');
-        const thinkingDiv = document.getElementById('thinking');
-        const currentLevelSpan = document.getElementById('currentLevel');
-        const moveCountP = document.getElementById('moveCount');
+        var board = null;
+        var game = new Chess();
+        var isThinking = false;
+        var moveHistory = [];
+        var gameEnded = false;
         
-        let board = null;
-        let game = new Chess();
-        let playerColor = 'w';
-        let isThinking = false;
-        let moveHistory = [];
-        
-        const PIECE_VALUES = {
+        var PIECE_VALUES = {
             'p': 10, 'n': 30, 'b': 30, 'r': 50, 'q': 90, 'k': 900
         };
         
-        const POSITION_BONUS = {
+        var POSITION_BONUS = {
             pawn: [
-                [0,  0,  0,  0,  0,  0,  0,  0],
+                [0, 0, 0, 0, 0, 0, 0, 0],
                 [50, 50, 50, 50, 50, 50, 50, 50],
                 [10, 10, 20, 30, 30, 20, 10, 10],
-                [5,  5, 10, 25, 25, 10,  5,  5],
-                [0,  0,  0, 20, 20,  0,  0,  0],
-                [5, -5,-10,  0,  0,-10, -5,  5],
-                [5, 10, 10,-20,-20, 10, 10,  5],
-                [0,  0,  0,  0,  0,  0,  0,  0]
+                [5, 5, 10, 25, 25, 10, 5, 5],
+                [0, 0, 0, 20, 20, 0, 0, 0],
+                [5, -5, -10, 0, 0, -10, -5, 5],
+                [5, 10, 10, -20, -20, 10, 10, 5],
+                [0, 0, 0, 0, 0, 0, 0, 0]
             ],
             knight: [
-                [-50,-40,-30,-30,-30,-30,-40,-50],
-                [-40,-20,  0,  0,  0,  0,-20,-40],
-                [-30,  0, 10, 15, 15, 10,  0,-30],
-                [-30,  5, 15, 20, 20, 15,  5,-30],
-                [-30,  0, 15, 20, 20, 15,  0,-30],
-                [-30,  5, 10, 15, 15, 10,  5,-30],
-                [-40,-20,  0,  5,  5,  0,-20,-40],
-                [-50,-40,-30,-30,-30,-30,-40,-50]
+                [-50, -40, -30, -30, -30, -30, -40, -50],
+                [-40, -20, 0, 0, 0, 0, -20, -40],
+                [-30, 0, 10, 15, 15, 10, 0, -30],
+                [-30, 5, 15, 20, 20, 15, 5, -30],
+                [-30, 0, 15, 20, 20, 15, 0, -30],
+                [-30, 5, 10, 15, 15, 10, 5, -30],
+                [-40, -20, 0, 5, 5, 0, -20, -40],
+                [-50, -40, -30, -30, -30, -30, -40, -50]
             ],
             bishop: [
-                [-20,-10,-10,-10,-10,-10,-10,-20],
-                [-10,  0,  0,  0,  0,  0,  0,-10],
-                [-10,  0,  5, 10, 10,  5,  0,-10],
-                [-10,  5,  5, 10, 10,  5,  5,-10],
-                [-10,  0, 10, 10, 10, 10,  0,-10],
-                [-10, 10, 10, 10, 10, 10, 10,-10],
-                [-10,  5,  0,  0,  0,  0,  5,-10],
-                [-20,-10,-10,-10,-10,-10,-10,-20]
+                [-20, -10, -10, -10, -10, -10, -10, -20],
+                [-10, 0, 0, 0, 0, 0, 0, -10],
+                [-10, 0, 5, 10, 10, 5, 0, -10],
+                [-10, 5, 5, 10, 10, 5, 5, -10],
+                [-10, 0, 10, 10, 10, 10, 0, -10],
+                [-10, 10, 10, 10, 10, 10, 10, -10],
+                [-10, 5, 0, 0, 0, 0, 5, -10],
+                [-20, -10, -10, -10, -10, -10, -10, -20]
             ],
             rook: [
-                [0,  0,  0,  0,  0,  0,  0,  0],
-                [5, 10, 10, 10, 10, 10, 10,  5],
-                [-5,  0,  0,  0,  0,  0,  0, -5],
-                [-5,  0,  0,  0,  0,  0,  0, -5],
-                [-5,  0,  0,  0,  0,  0,  0, -5],
-                [-5,  0,  0,  0,  0,  0,  0, -5],
-                [-5,  0,  0,  0,  0,  0,  0, -5],
-                [0,  0,  0,  5,  5,  0,  0,  0]
+                [0, 0, 0, 0, 0, 0, 0, 0],
+                [5, 10, 10, 10, 10, 10, 10, 5],
+                [-5, 0, 0, 0, 0, 0, 0, -5],
+                [-5, 0, 0, 0, 0, 0, 0, -5],
+                [-5, 0, 0, 0, 0, 0, 0, -5],
+                [-5, 0, 0, 0, 0, 0, 0, -5],
+                [-5, 0, 0, 0, 0, 0, 0, -5],
+                [0, 0, 0, 5, 5, 0, 0, 0]
             ],
             queen: [
-                [-20,-10,-10, -5, -5,-10,-10,-20],
-                [-10,  0,  0,  0,  0,  0,  0,-10],
-                [-10,  0,  5,  5,  5,  5,  0,-10],
-                [-5,  0,  5,  5,  5,  5,  0, -5],
-                [0,  0,  5,  5,  5,  5,  0, -5],
-                [-10,  5,  5,  5,  5,  5,  0,-10],
-                [-10,  0,  5,  0,  0,  0,  0,-10],
-                [-20,-10,-10, -5, -5,-10,-10,-20]
+                [-20, -10, -10, -5, -5, -10, -10, -20],
+                [-10, 0, 0, 0, 0, 0, 0, -10],
+                [-10, 0, 5, 5, 5, 5, 0, -10],
+                [-5, 0, 5, 5, 5, 5, 0, -5],
+                [0, 0, 5, 5, 5, 5, 0, -5],
+                [-10, 5, 5, 5, 5, 5, 0, -10],
+                [-10, 0, 5, 0, 0, 0, 0, -10],
+                [-20, -10, -10, -5, -5, -10, -10, -20]
             ],
             king: [
-                [-30,-40,-40,-50,-50,-40,-40,-30],
-                [-30,-40,-40,-50,-50,-40,-40,-30],
-                [-30,-40,-40,-50,-50,-40,-40,-30],
-                [-30,-40,-40,-50,-50,-40,-40,-30],
-                [-20,-30,-30,-40,-40,-30,-30,-20],
-                [-10,-20,-20,-20,-20,-20,-20,-10],
-                [20, 20,  0,  0,  0,  0, 20, 20],
-                [20, 30, 10,  0,  0, 10, 30, 20]
+                [-30, -40, -40, -50, -50, -40, -40, -30],
+                [-30, -40, -40, -50, -50, -40, -40, -30],
+                [-30, -40, -40, -50, -50, -40, -40, -30],
+                [-30, -40, -40, -50, -50, -40, -40, -30],
+                [-20, -30, -30, -40, -40, -30, -30, -20],
+                [-10, -20, -20, -20, -20, -20, -20, -10],
+                [20, 20, 0, 0, 0, 0, 20, 20],
+                [20, 30, 10, 0, 0, 10, 30, 20]
             ]
         };
+        
+        function getSquareAlgebraic(square) {
+            if (square < 0 || square > 63) return null;
+            var file = String.fromCharCode(97 + (square % 8));
+            var rank = Math.floor(square / 8) + 1;
+            return file + rank;
+        }
         
         function getPieceValue(piece, square) {
             if (!piece) return 0;
             
-            const file = Chess.squareToAlgebraic(square).charCodeAt(0) - 97;
-            const rank = 8 - parseInt(Chess.squareToAlgebraic(square)[1]);
+            var squareAlgebraic = getSquareAlgebraic(square);
+            if (!squareAlgebraic) return 0;
             
-            const value = PIECE_VALUES[piece.type];
-            const bonus = POSITION_BONUS[piece.type]?.[piece.color === 'w' ? rank : 7-rank]?.[piece.color === 'w' ? file : 7-file] || 0;
+            var file = squareAlgebraic.charCodeAt(0) - 97;
+            var rank = parseInt(squareAlgebraic[1]);
+            
+            var value = PIECE_VALUES[piece.type];
+            var rankIndex = piece.color === 'w' ? rank - 1 : 8 - rank;
+            var fileIndex = piece.color === 'w' ? file : 7 - file;
+            var bonus = 0;
+            
+            if (POSITION_BONUS[piece.type] && POSITION_BONUS[piece.type][rankIndex]) {
+                bonus = POSITION_BONUS[piece.type][rankIndex][fileIndex] || 0;
+            }
             
             return piece.color === 'w' ? value + bonus : -(value + bonus);
         }
         
         function evaluatePosition() {
-            let score = 0;
-            const boardArray = game.board();
+            var score = 0;
             
-            for (let row = 0; row < 8; row++) {
-                for (let col = 0; col < 8; col++) {
-                    const piece = boardArray[row][col];
-                    if (piece) {
-                        const square = (7 - row) * 8 + col;
-                        score += getPieceValue(piece, square);
-                    }
+            for (var i = 0; i < 64; i++) {
+                var sq = getSquareAlgebraic(i);
+                var piece = game.get(sq);
+                if (piece) {
+                    score += getPieceValue(piece, i);
                 }
             }
             
-            if (game.inCheck()) {
+            if (game.in_check()) {
                 score += game.turn() === 'w' ? -50 : 50;
             }
             
@@ -351,22 +281,23 @@
         }
         
         function makeRandomMove() {
-            const moves = getLegalMoves();
+            var moves = getLegalMoves();
             if (moves.length === 0) return null;
-            const randomIndex = Math.floor(Math.random() * moves.length);
+            var randomIndex = Math.floor(Math.random() * moves.length);
             return moves[randomIndex];
         }
         
         function makeSmartMove(depth) {
-            const moves = getLegalMoves();
+            var moves = getLegalMoves();
             if (moves.length === 0) return null;
             
-            let bestMove = null;
-            let bestValue = game.turn() === 'w' ? -Infinity : Infinity;
+            var bestMove = null;
+            var bestValue = game.turn() === 'w' ? -Infinity : Infinity;
             
-            for (const move of moves) {
+            for (var i = 0; i < moves.length; i++) {
+                var move = moves[i];
                 game.move(move);
-                const value = minimax(depth, -Infinity, Infinity, false);
+                var value = minimax(depth - 1, -Infinity, Infinity, false);
                 
                 if (game.turn() === 'w') {
                     if (value > bestValue) {
@@ -391,7 +322,7 @@
                 return evaluatePosition();
             }
             
-            const moves = getLegalMoves();
+            var moves = getLegalMoves();
             
             if (moves.length === 0) {
                 if (game.in_checkmate()) {
@@ -401,10 +332,10 @@
             }
             
             if (isMaximizing) {
-                let maxEval = -Infinity;
-                for (const move of moves) {
-                    game.move(move);
-                    const evaluation = minimax(depth - 1, alpha, beta, false);
+                var maxEval = -Infinity;
+                for (var i = 0; i < moves.length; i++) {
+                    game.move(moves[i]);
+                    var evaluation = minimax(depth - 1, alpha, beta, false);
                     game.undo();
                     maxEval = Math.max(maxEval, evaluation);
                     alpha = Math.max(alpha, evaluation);
@@ -412,10 +343,10 @@
                 }
                 return maxEval;
             } else {
-                let minEval = Infinity;
-                for (const move of moves) {
-                    game.move(move);
-                    const evaluation = minimax(depth - 1, alpha, beta, true);
+                var minEval = Infinity;
+                for (var i = 0; i < moves.length; i++) {
+                    game.move(moves[i]);
+                    var evaluation = minimax(depth - 1, alpha, beta, true);
                     game.undo();
                     minEval = Math.min(minEval, evaluation);
                     beta = Math.min(beta, evaluation);
@@ -426,21 +357,22 @@
         }
         
         function getAIMove() {
-            const level = parseInt(levelSelect.value);
+            var level = parseInt(document.getElementById('level').value);
             
             if (level === 1) {
                 return makeRandomMove();
             } else if (level === 2) {
-                const moves = getLegalMoves();
-                const scoredMoves = moves.map(move => {
-                    game.move(move);
-                    const score = evaluatePosition();
+                var moves = getLegalMoves();
+                var scoredMoves = [];
+                for (var i = 0; i < moves.length; i++) {
+                    game.move(moves[i]);
+                    var score = evaluatePosition();
                     game.undo();
-                    return { move, score };
-                });
+                    scoredMoves.push({ move: moves[i], score: score });
+                }
                 
-                scoredMoves.sort((a, b) => b.score - a.score);
-                const topMoves = scoredMoves.slice(0, 3);
+                scoredMoves.sort(function(a, b) { return b.score - a.score; });
+                var topMoves = scoredMoves.slice(0, 3);
                 return topMoves[Math.floor(Math.random() * topMoves.length)].move;
             } else if (level === 3) {
                 return makeSmartMove(1);
@@ -452,7 +384,7 @@
         }
         
         function makeMove(move) {
-            const result = game.move(move);
+            var result = game.move(move);
             if (result) {
                 moveHistory.push({ move: result, fen: game.fen() });
                 board.position(game.fen());
@@ -463,13 +395,13 @@
         }
         
         function onDragStart(source, piece, position, orientation) {
-            if (game.game_over() || isThinking) return false;
+            if (game.game_over() || isThinking || gameEnded) return false;
             if (piece.search(/^b/) !== -1) return false;
             return true;
         }
         
         function onDrop(source, target) {
-            const move = game.move({
+            var move = game.move({
                 from: source,
                 to: target,
                 promotion: 'q'
@@ -483,15 +415,15 @@
             
             if (!game.game_over()) {
                 isThinking = true;
-                thinkingDiv.style.display = 'block';
+                document.getElementById('thinking').style.display = 'block';
                 
-                setTimeout(() => {
-                    const aiMove = getAIMove();
+                setTimeout(function() {
+                    var aiMove = getAIMove();
                     if (aiMove) {
                         makeMove(aiMove);
                     }
                     isThinking = false;
-                    thinkingDiv.style.display = 'none';
+                    document.getElementById('thinking').style.display = 'none';
                     
                     if (game.game_over()) {
                         handleGameOver();
@@ -507,88 +439,86 @@
         }
         
         function updateStatus() {
-            let status = '';
-            let statusClass = '';
+            var status = '';
             
             if (game.in_checkmate()) {
-                const winner = game.turn() === 'w' ? 'Negras' : 'Blancas';
-                status = `¡Jaque mate! Ganan las ${winner}`;
-                statusClass = 'status-mate';
+                var winner = game.turn() === 'w' ? 'Negras' : 'Blancas';
+                status = 'Jaque mate! Ganan las ' + winner;
             } else if (game.in_draw()) {
                 status = 'Empate';
-                statusClass = 'status-draw';
             } else if (game.in_check()) {
-                status = '¡Jaque!';
-                statusClass = 'status-check';
+                status = 'Jaque!';
             }
             
-            if (status) {
-                statusDiv.innerHTML = `<div class="status ${statusClass}">${status}</div>`;
-            } else {
-                statusDiv.innerHTML = '';
-            }
+            document.getElementById('status').textContent = status;
         }
         
         function updateMoveCount() {
-            const moveCount = moveHistory.length;
-            moveCountP.textContent = `Movimientos: ${moveCount}`;
+            document.getElementById('moveCount').textContent = 'Movimientos: ' + moveHistory.length;
         }
         
         function handleGameOver() {
+            gameEnded = true;
+            document.getElementById('analyzeBtn').disabled = false;
             updateStatus();
+        }
+        
+        function analyzeGame() {
+            if (moveHistory.length === 0) return;
+            
+            var panel = document.getElementById('analysisPanel');
+            panel.style.display = 'block';
+            
+            var moveListHTML = '';
+            var whiteMoves = 0;
+            var blackMoves = 0;
+            
+            for (var i = 0; i < moveHistory.length; i++) {
+                var moveData = moveHistory[i];
+                var move = moveData.move;
+                var moveNum = Math.floor(i / 2) + 1;
+                
+                if (i % 2 === 0) {
+                    whiteMoves++;
+                    moveListHTML += '<div><strong>' + moveNum + '.</strong> ' + move.san;
+                } else {
+                    blackMoves++;
+                    moveListHTML += ' ' + move.san + '</div>';
+                }
+            }
+            
+            if (moveHistory.length % 2 === 1) {
+                moveListHTML += '</div>';
+            }
+            
+            document.getElementById('moveList').innerHTML = moveListHTML;
         }
         
         function newGame() {
             game = new Chess();
             moveHistory = [];
+            gameEnded = false;
             board.start();
-            statusDiv.innerHTML = '';
+            document.getElementById('status').textContent = '';
             isThinking = false;
-            thinkingDiv.style.display = 'none';
+            document.getElementById('thinking').style.display = 'none';
+            document.getElementById('analyzeBtn').disabled = true;
+            document.getElementById('analysisPanel').style.display = 'none';
             updateMoveCount();
         }
         
-        function undoMove() {
-            if (moveHistory.length === 0) return;
-            
-            if (moveHistory.length >= 1) {
-                game.undo();
-                moveHistory.pop();
-                
-                if (game.turn() === 'b') {
-                    game.undo();
-                    moveHistory.pop();
-                }
-            }
-            
-            board.position(game.fen());
-            updateStatus();
-            updateMoveCount();
-        }
+        document.getElementById('newGameBtn').addEventListener('click', newGame);
+        document.getElementById('analyzeBtn').addEventListener('click', analyzeGame);
         
-        function initBoard() {
-            board = Chessboard('board', {
-                draggable: true,
-                position: 'start',
-                onDragStart: onDragStart,
-                onDrop: onDrop,
-                onSnapEnd: onSnapEnd,
-                pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
-            });
-            
-            board.orientation('white');
-        }
-        
-        newGameBtn.addEventListener('click', newGame);
-        undoBtn.addEventListener('click', undoMove);
-        
-        levelSelect.addEventListener('change', () => {
-            const level = levelSelect.value;
-            const levelNames = ['Principiante', 'Fácil', 'Medio', 'Difícil', 'Experto'];
-            currentLevelSpan.textContent = `Nivel ${level} - ${levelNames[level-1]}`;
+        board = Chessboard('board', {
+            draggable: true,
+            position: 'start',
+            onDragStart: onDragStart,
+            onDrop: onDrop,
+            onSnapEnd: onSnapEnd,
+            pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
         });
         
-        initBoard();
         updateMoveCount();
     </script>
 </body>
