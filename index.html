@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajedrez vs IA</title>
+    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #eaeaea;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            background: linear-gradient(45deg, #e94560, #f5b461);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .game-container {
+            display: flex;
+            gap: 40px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .board-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        #board {
+            width: 450px;
+            height: 450px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        
+        .controls {
+            background: rgba(255,255,255,0.05);
+            padding: 25px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            min-width: 280px;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #ccc;
+        }
+        
+        select, button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        select {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        select option {
+            background: #1a1a2e;
+        }
+        
+        button {
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #e94560, #f5b461);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+        }
+        
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+            margin-top: 10px;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        
+        .status {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .status-check {
+            background: rgba(233, 69, 96, 0.2);
+            border: 1px solid #e94560;
+            color: #e94560;
+        }
+        
+        .status-mate {
+            background: rgba(245, 180, 97, 0.2);
+            border: 1px solid #f5b461;
+            color: #f5b461;
+        }
+        
+        .status-draw {
+            background: rgba(100, 200, 100, 0.2);
+            border: 1px solid #64c864;
+            color: #64c864;
+        }
+        
+        .info-panel {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+        }
+        
+        .info-panel p {
+            margin: 5px 0;
+            font-size: 0.9rem;
+        }
+        
+        .level-indicator {
+            display: inline-block;
+            padding: 4px 12px;
+            background: linear-gradient(45deg, #e94560, #f5b461);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .thinking {
+            display: none;
+            color: #f5b461;
+            font-style: italic;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @media (max-width: 800px) {
+            #board {
+                width: 320px;
+                height: 320px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>♟️ Ajedrez vs IA ♟️</h1>
+    
+    <div class="game-container">
+        <div class="board-section">
+            <div id="board"></div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="level">Nivel de IA (1-5)</label>
+                <select id="level">
+                    <option value="1">Nivel 1 - Principiante</option>
+                    <option value="2">Nivel 2 - Fácil</option>
+                    <option value="3">Nivel 3 - Medio</option>
+                    <option value="4" selected>Nivel 4 - Difícil</option>
+                    <option value="5">Nivel 5 - Experto</option>
+                </select>
+            </div>
+            
+            <button class="btn-primary" id="newGameBtn">Nueva Partida</button>
+            <button class="btn-secondary" id="undoBtn">Deshacer Movimiento</button>
+            
+            <div id="status"></div>
+            
+            <div class="thinking" id="thinking">🤔 La IA está pensando...</div>
+            
+            <div class="info-panel">
+                <p>Juegas con: <span style="color: #f5b461;">Blancas</span></p>
+                <p>Nivel actual: <span class="level-indicator" id="currentLevel">Nivel 4</span></p>
+                <p id="moveCount">Movimientos: 0</p>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+    <script>
+        const boardElement = document.getElementById('board');
+        const levelSelect = document.getElementById('level');
+        const newGameBtn = document.getElementById('newGameBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const statusDiv = document.getElementById('status');
+        const thinkingDiv = document.getElementById('thinking');
+        const currentLevelSpan = document.getElementById('currentLevel');
+        const moveCountP = document.getElementById('moveCount');
+        
+        let board = null;
+        let game = new Chess();
+        let playerColor = 'w';
+        let isThinking = false;
+        let moveHistory = [];
+        
+        const PIECE_VALUES = {
+            'p': 10, 'n': 30, 'b': 30, 'r': 50, 'q': 90, 'k': 900
+        };
+        
+        const POSITION_BONUS = {
+            pawn: [
+                [0,  0,  0,  0,  0,  0,  0,  0],
+                [50, 50, 50, 50, 50, 50, 50, 50],
+                [10, 10, 20, 30, 30, 20, 10, 10],
+                [5,  5, 10, 25, 25, 10,  5,  5],
+                [0,  0,  0, 20, 20,  0,  0,  0],
+                [5, -5,-10,  0,  0,-10, -5,  5],
+                [5, 10, 10,-20,-20, 10, 10,  5],
+                [0,  0,  0,  0,  0,  0,  0,  0]
+            ],
+            knight: [
+                [-50,-40,-30,-30,-30,-30,-40,-50],
+                [-40,-20,  0,  0,  0,  0,-20,-40],
+                [-30,  0, 10, 15, 15, 10,  0,-30],
+                [-30,  5, 15, 20, 20, 15,  5,-30],
+                [-30,  0, 15, 20, 20, 15,  0,-30],
+                [-30,  5, 10, 15, 15, 10,  5,-30],
+                [-40,-20,  0,  5,  5,  0,-20,-40],
+                [-50,-40,-30,-30,-30,-30,-40,-50]
+            ],
+            bishop: [
+                [-20,-10,-10,-10,-10,-10,-10,-20],
+                [-10,  0,  0,  0,  0,  0,  0,-10],
+                [-10,  0,  5, 10, 10,  5,  0,-10],
+                [-10,  5,  5, 10, 10,  5,  5,-10],
+                [-10,  0, 10, 10, 10, 10,  0,-10],
+                [-10, 10, 10, 10, 10, 10, 10,-10],
+                [-10,  5,  0,  0,  0,  0,  5,-10],
+                [-20,-10,-10,-10,-10,-10,-10,-20]
+            ],
+            rook: [
+                [0,  0,  0,  0,  0,  0,  0,  0],
+                [5, 10, 10, 10, 10, 10, 10,  5],
+                [-5,  0,  0,  0,  0,  0,  0, -5],
+                [-5,  0,  0,  0,  0,  0,  0, -5],
+                [-5,  0,  0,  0,  0,  0,  0, -5],
+                [-5,  0,  0,  0,  0,  0,  0, -5],
+                [-5,  0,  0,  0,  0,  0,  0, -5],
+                [0,  0,  0,  5,  5,  0,  0,  0]
+            ],
+            queen: [
+                [-20,-10,-10, -5, -5,-10,-10,-20],
+                [-10,  0,  0,  0,  0,  0,  0,-10],
+                [-10,  0,  5,  5,  5,  5,  0,-10],
+                [-5,  0,  5,  5,  5,  5,  0, -5],
+                [0,  0,  5,  5,  5,  5,  0, -5],
+                [-10,  5,  5,  5,  5,  5,  0,-10],
+                [-10,  0,  5,  0,  0,  0,  0,-10],
+                [-20,-10,-10, -5, -5,-10,-10,-20]
+            ],
+            king: [
+                [-30,-40,-40,-50,-50,-40,-40,-30],
+                [-30,-40,-40,-50,-50,-40,-40,-30],
+                [-30,-40,-40,-50,-50,-40,-40,-30],
+                [-30,-40,-40,-50,-50,-40,-40,-30],
+                [-20,-30,-30,-40,-40,-30,-30,-20],
+                [-10,-20,-20,-20,-20,-20,-20,-10],
+                [20, 20,  0,  0,  0,  0, 20, 20],
+                [20, 30, 10,  0,  0, 10, 30, 20]
+            ]
+        };
+        
+        function getPieceValue(piece, square) {
+            if (!piece) return 0;
+            
+            const file = Chess.squareToAlgebraic(square).charCodeAt(0) - 97;
+            const rank = 8 - parseInt(Chess.squareToAlgebraic(square)[1]);
+            
+            const value = PIECE_VALUES[piece.type];
+            const bonus = POSITION_BONUS[piece.type]?.[piece.color === 'w' ? rank : 7-rank]?.[piece.color === 'w' ? file : 7-file] || 0;
+            
+            return piece.color === 'w' ? value + bonus : -(value + bonus);
+        }
+        
+        function evaluatePosition() {
+            let score = 0;
+            const boardArray = game.board();
+            
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const piece = boardArray[row][col];
+                    if (piece) {
+                        const square = (7 - row) * 8 + col;
+                        score += getPieceValue(piece, square);
+                    }
+                }
+            }
+            
+            if (game.inCheck()) {
+                score += game.turn() === 'w' ? -50 : 50;
+            }
+            
+            return score;
+        }
+        
+        function getLegalMoves() {
+            return game.moves({ verbose: true });
+        }
+        
+        function makeRandomMove() {
+            const moves = getLegalMoves();
+            if (moves.length === 0) return null;
+            const randomIndex = Math.floor(Math.random() * moves.length);
+            return moves[randomIndex];
+        }
+        
+        function makeSmartMove(depth) {
+            const moves = getLegalMoves();
+            if (moves.length === 0) return null;
+            
+            let bestMove = null;
+            let bestValue = game.turn() === 'w' ? -Infinity : Infinity;
+            
+            for (const move of moves) {
+                game.move(move);
+                const value = minimax(depth, -Infinity, Infinity, false);
+                
+                if (game.turn() === 'w') {
+                    if (value > bestValue) {
+                        bestValue = value;
+                        bestMove = move;
+                    }
+                } else {
+                    if (value < bestValue) {
+                        bestValue = value;
+                        bestMove = move;
+                    }
+                }
+                
+                game.undo();
+            }
+            
+            return bestMove;
+        }
+        
+        function minimax(depth, alpha, beta, isMaximizing) {
+            if (depth === 0 || game.game_over()) {
+                return evaluatePosition();
+            }
+            
+            const moves = getLegalMoves();
+            
+            if (moves.length === 0) {
+                if (game.in_checkmate()) {
+                    return isMaximizing ? -10000 : 10000;
+                }
+                return 0;
+            }
+            
+            if (isMaximizing) {
+                let maxEval = -Infinity;
+                for (const move of moves) {
+                    game.move(move);
+                    const evaluation = minimax(depth - 1, alpha, beta, false);
+                    game.undo();
+                    maxEval = Math.max(maxEval, evaluation);
+                    alpha = Math.max(alpha, evaluation);
+                    if (beta <= alpha) break;
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                for (const move of moves) {
+                    game.move(move);
+                    const evaluation = minimax(depth - 1, alpha, beta, true);
+                    game.undo();
+                    minEval = Math.min(minEval, evaluation);
+                    beta = Math.min(beta, evaluation);
+                    if (beta <= alpha) break;
+                }
+                return minEval;
+            }
+        }
+        
+        function getAIMove() {
+            const level = parseInt(levelSelect.value);
+            
+            if (level === 1) {
+                return makeRandomMove();
+            } else if (level === 2) {
+                const moves = getLegalMoves();
+                const scoredMoves = moves.map(move => {
+                    game.move(move);
+                    const score = evaluatePosition();
+                    game.undo();
+                    return { move, score };
+                });
+                
+                scoredMoves.sort((a, b) => b.score - a.score);
+                const topMoves = scoredMoves.slice(0, 3);
+                return topMoves[Math.floor(Math.random() * topMoves.length)].move;
+            } else if (level === 3) {
+                return makeSmartMove(1);
+            } else if (level === 4) {
+                return makeSmartMove(2);
+            } else {
+                return makeSmartMove(3);
+            }
+        }
+        
+        function makeMove(move) {
+            const result = game.move(move);
+            if (result) {
+                moveHistory.push({ move: result, fen: game.fen() });
+                board.position(game.fen());
+                updateStatus();
+                updateMoveCount();
+            }
+            return result;
+        }
+        
+        function onDragStart(source, piece, position, orientation) {
+            if (game.game_over() || isThinking) return false;
+            if (piece.search(/^b/) !== -1) return false;
+            return true;
+        }
+        
+        function onDrop(source, target) {
+            const move = game.move({
+                from: source,
+                to: target,
+                promotion: 'q'
+            });
+            
+            if (move === null) return 'snapback';
+            
+            moveHistory.push({ move: move, fen: game.fen() });
+            updateStatus();
+            updateMoveCount();
+            
+            if (!game.game_over()) {
+                isThinking = true;
+                thinkingDiv.style.display = 'block';
+                
+                setTimeout(() => {
+                    const aiMove = getAIMove();
+                    if (aiMove) {
+                        makeMove(aiMove);
+                    }
+                    isThinking = false;
+                    thinkingDiv.style.display = 'none';
+                    
+                    if (game.game_over()) {
+                        handleGameOver();
+                    }
+                }, 100);
+            } else {
+                handleGameOver();
+            }
+        }
+        
+        function onSnapEnd() {
+            board.position(game.fen());
+        }
+        
+        function updateStatus() {
+            let status = '';
+            let statusClass = '';
+            
+            if (game.in_checkmate()) {
+                const winner = game.turn() === 'w' ? 'Negras' : 'Blancas';
+                status = `¡Jaque mate! Ganan las ${winner}`;
+                statusClass = 'status-mate';
+            } else if (game.in_draw()) {
+                status = 'Empate';
+                statusClass = 'status-draw';
+            } else if (game.in_check()) {
+                status = '¡Jaque!';
+                statusClass = 'status-check';
+            }
+            
+            if (status) {
+                statusDiv.innerHTML = `<div class="status ${statusClass}">${status}</div>`;
+            } else {
+                statusDiv.innerHTML = '';
+            }
+        }
+        
+        function updateMoveCount() {
+            const moveCount = moveHistory.length;
+            moveCountP.textContent = `Movimientos: ${moveCount}`;
+        }
+        
+        function handleGameOver() {
+            updateStatus();
+        }
+        
+        function newGame() {
+            game = new Chess();
+            moveHistory = [];
+            board.start();
+            statusDiv.innerHTML = '';
+            isThinking = false;
+            thinkingDiv.style.display = 'none';
+            updateMoveCount();
+        }
+        
+        function undoMove() {
+            if (moveHistory.length === 0) return;
+            
+            if (moveHistory.length >= 1) {
+                game.undo();
+                moveHistory.pop();
+                
+                if (game.turn() === 'b') {
+                    game.undo();
+                    moveHistory.pop();
+                }
+            }
+            
+            board.position(game.fen());
+            updateStatus();
+            updateMoveCount();
+        }
+        
+        function initBoard() {
+            board = Chessboard('board', {
+                draggable: true,
+                position: 'start',
+                onDragStart: onDragStart,
+                onDrop: onDrop,
+                onSnapEnd: onSnapEnd,
+                pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+            });
+            
+            board.orientation('white');
+        }
+        
+        newGameBtn.addEventListener('click', newGame);
+        undoBtn.addEventListener('click', undoMove);
+        
+        levelSelect.addEventListener('change', () => {
+            const level = levelSelect.value;
+            const levelNames = ['Principiante', 'Fácil', 'Medio', 'Difícil', 'Experto'];
+            currentLevelSpan.textContent = `Nivel ${level} - ${levelNames[level-1]}`;
+        });
+        
+        initBoard();
+        updateMoveCount();
+    </script>
+</body>
+</html>
