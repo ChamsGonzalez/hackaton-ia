@@ -1,1 +1,3 @@
-# hackaton-ia
+# Minijuego de ajedrez VS IA
+
+
